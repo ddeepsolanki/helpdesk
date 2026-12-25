@@ -28,6 +28,9 @@ bun run test         # server tests (bun test)
 bun run typecheck    # tsc for client and server
 bun run lint         # ESLint for the client
 bun run build        # production build of the client
+bun run db:generate  # regenerate the Prisma client
+bun run db:migrate   # create + apply a migration (prisma migrate dev)
+bun run db:studio    # browse the database
 ```
 
 ## Project Layout
@@ -46,5 +49,8 @@ Bun workspaces:
 - **API routes** live under `/api`. Unknown `/api` routes return JSON 404s; errors return JSON 500s.
 - **TypeScript** is pinned to `~6.0.3` in both packages to match the Vite template. Strict mode is on.
 - **Tests:** server tests use `bun:test` and start the app on port 0 (`createApp(...).listen(0)`), so they don't clash with a running dev server. Pass options to `createApp` instead of reading env inside it.
+- **Prisma 7, not 8:** Better Auth's Prisma adapter doesn't support Prisma 8 yet (its API is completely different). Keep `prisma`, `@prisma/client`, and `@prisma/adapter-pg` on the same 7.x version. Config is `server/prisma7.config.ts`; schema is `server/prisma/schema.prisma`.
+- **Prisma client:** generated into `server/src/generated/prisma` (gitignored). Import `prisma` from `server/src/db.ts`; never create a second `PrismaClient`. `migrate dev` does not regenerate the client: run `bun run db:generate` after every schema change.
+- **Prisma CLI and env:** Bun doesn't auto-load `.env` for the Prisma CLI, so the `db:*` scripts pass `--env-file=.env`. Run Prisma through those scripts rather than `bunx prisma` directly.
 - **React lint rule:** don't call `setState` synchronously inside `useEffect`; set it in a promise callback or an event handler.
 - After changes, run `bun run test`, `bun run typecheck`, and `bun run lint` before saying the work is done.
